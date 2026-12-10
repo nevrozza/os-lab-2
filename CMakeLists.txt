@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.16)
+project(os_lab2 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(WIN32)
+    set(PLATFORM_SOURCE src/windows/platform.cpp)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(PLATFORM_SOURCE src/linux/platform.cpp)
+else()
+    message(FATAL_ERROR "Supported systems: Linux and Windows")
+endif()
+
+foreach(target parent child)
+    add_executable(${target} src/common/${target}.cpp ${PLATFORM_SOURCE})
+    target_include_directories(${target} PRIVATE src/common)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /utf-8)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endforeach()
+add_dependencies(parent child)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME lab2_integration COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration.py" "$<TARGET_FILE:parent>")
+    set_tests_properties(lab2_integration PROPERTIES TIMEOUT 30)
+endif()
